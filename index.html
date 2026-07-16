@@ -1,522 +1,793 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <title>Agent Auditor</title>
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Session Log — Mixing Walkthrough</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --black:      #14100D;
+    --panel:      #1D1712;
+    --panel-hi:   #251E17;
+    --metal:      #8B8680;
+    --metal-lo:   #5A554F;
+    --cream:      #EDE6D6;
+    --amber:      #E8A33D;
+    --amber-dim:  #7A5A28;
+    --teal:       #3D7A6F;
+    --teal-dim:   #234742;
+    --green:      #5A9B6F;
+    --red:        #C0392B;
+    --hair:       rgba(237,230,214,0.09);
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:
+      radial-gradient(ellipse at 50% -10%, rgba(61,122,111,0.08), transparent 55%),
+      var(--black);
+    color:var(--cream);
+    font-family:'IBM Plex Sans', sans-serif;
+    -webkit-font-smoothing:antialiased;
+    padding-bottom:80px;
+  }
+  @media (prefers-reduced-motion: reduce){ *{animation-duration:0.01ms !important; transition-duration:0.01ms !important;} }
 
-        :root {
-            --cream: #F5F4EF;
-            --navy: #2B3A52;
-            --amber: #D4860B;
-            --teal: #3D7A6F;
-            --red: #C0392B;
-            --green: #27AE60;
-            --yellow: #F39C12;
-            --black: #1A1A2E;
-            --shadow: 0 2px 8px rgba(0,0,0,0.08);
-            --shadow-lg: 0 8px 24px rgba(0,0,0,0.14);
-            --radius: 10px;
-        }
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px; letter-spacing:0.18em; text-transform:uppercase; color:var(--metal);
+  }
 
-        html, body { height: 100%; background: var(--cream); color: var(--black);
-            font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif;
-            overflow: hidden; }
+  header{
+    padding:48px 24px 28px;
+    max-width:920px;
+    margin:0 auto;
+    border-bottom:1px solid var(--hair);
+  }
+  header .eyebrow{margin-bottom:10px;}
+  h1{
+    font-family:'Oswald', sans-serif;
+    font-weight:700;
+    font-size:clamp(28px,5vw,44px);
+    letter-spacing:0.01em;
+    margin:0 0 8px;
+    color:var(--cream);
+  }
+  h1 span{color:var(--teal);}
+  header p.sub{ font-size:15px; color:var(--metal); max-width:600px; line-height:1.55; margin:0; }
 
-        .app { display: flex; height: 100vh; overflow: hidden; }
-        .main { flex: 1; display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+  .facts{ display:flex; flex-wrap:wrap; gap:10px; margin-top:22px; }
+  .fact{
+    font-family:'IBM Plex Mono', monospace; font-size:12px;
+    border:1px solid var(--hair); background:var(--panel);
+    padding:7px 12px; border-radius:3px; color:var(--metal);
+  }
+  .fact b{color:var(--teal); font-weight:600;}
 
-        .header { background: var(--navy); color: white; padding: 20px 24px 16px;
-            border-bottom: 3px solid var(--amber); flex-shrink: 0; }
-        .header-inner { max-width: 640px; margin: 0 auto; display: flex;
-            align-items: center; justify-content: space-between; }
-        .header h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.3px; }
-        .header p { font-size: 12px; opacity: 0.7; margin-top: 2px; }
+  /* ===== MODE SWITCH ===== */
+  .modewrap{ max-width:920px; margin:26px auto 0; padding:0 24px; }
+  .modelabel{
+    font-family:'IBM Plex Mono', monospace; font-size:11px; letter-spacing:0.14em;
+    text-transform:uppercase; color:var(--metal-lo); margin-bottom:10px;
+  }
+  .modes{ display:flex; gap:8px; flex-wrap:wrap; }
+  .modebtn{
+    font-family:'IBM Plex Mono', monospace; font-size:12px;
+    border:1px solid var(--hair); background:var(--panel);
+    color:var(--metal); padding:9px 16px; border-radius:3px; cursor:pointer;
+    transition:all .2s ease;
+  }
+  .modebtn:hover{border-color:var(--metal-lo); color:var(--cream);}
+  .modebtn.active{ background:var(--teal-dim); border-color:var(--teal); color:var(--cream); }
+  .modebtn:focus-visible{outline:2px solid var(--teal); outline-offset:2px;}
 
-        .key-btn { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2);
-            color: white; padding: 6px 12px; border-radius: 6px; font-size: 12px;
-            font-weight: 600; cursor: pointer; transition: background 200ms; }
-        .key-btn:hover { background: rgba(255,255,255,0.2); }
-        .key-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--red);
-            display: inline-block; margin-right: 5px; }
-        .key-dot.set { background: var(--green); }
+  /* ===== TRACK SELECTOR (patch bay) ===== */
+  .patchwrap{ max-width:920px; margin:22px auto 0; padding:0 24px; display:none; }
+  .patchwrap.visible{display:block;}
+  .patchgrid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(130px,1fr));
+    gap:8px;
+  }
+  .patch{
+    border:1px solid var(--hair);
+    background:var(--panel);
+    padding:14px 12px;
+    cursor:pointer;
+    text-align:left;
+    transition:all .2s ease;
+    border-radius:3px;
+  }
+  .patch:hover{border-color:var(--metal-lo);}
+  .patch.active{ background:var(--panel-hi); border-color:var(--amber); }
+  .patch .tag{
+    font-family:'IBM Plex Mono', monospace; font-size:10px; letter-spacing:0.08em;
+    text-transform:uppercase; color:var(--metal-lo); display:block; margin-bottom:5px;
+  }
+  .patch.active .tag{color:var(--amber);}
+  .patch .label{ font-family:'Oswald', sans-serif; font-size:16px; font-weight:600; color:var(--metal); }
+  .patch.active .label{color:var(--cream);}
 
-        .content { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 28px 24px; }
-        .screen { max-width: 640px; margin: 0 auto; animation: fadeUp 280ms ease; }
+  /* ===== CHAIN STRIP for selected track ===== */
+  .chain-wrap{ max-width:920px; margin:26px auto 0; padding:0 24px; display:none; }
+  .chain-wrap.visible{display:block;}
+  .chain-label{
+    font-family:'IBM Plex Mono', monospace; font-size:11px; letter-spacing:0.14em;
+    text-transform:uppercase; color:var(--metal-lo); margin-bottom:10px;
+  }
+  .chain{ display:flex; align-items:stretch; overflow-x:auto; padding-bottom:6px; }
+  .chain-block{
+    flex:0 0 auto; min-width:104px; border:1px solid var(--hair); background:var(--panel);
+    padding:11px 13px; position:relative; transition:all .35s ease;
+  }
+  .chain-block + .chain-block{border-left:none;}
+  .chain-block .name{
+    font-family:'IBM Plex Mono', monospace; font-size:10px; font-weight:500;
+    color:var(--metal-lo); text-transform:uppercase; letter-spacing:0.04em;
+  }
+  .chain-block .plugin{ font-family:'Oswald', sans-serif; font-size:13px; font-weight:600; margin-top:4px; color:var(--metal); }
+  .chain-block .dot{ position:absolute; top:9px; right:9px; width:6px; height:6px; border-radius:50%; background:var(--metal-lo); }
+  .chain-block.active{ background:var(--panel-hi); border-color:var(--amber-dim); }
+  .chain-block.active .name{color:var(--amber);}
+  .chain-block.active .plugin{color:var(--cream);}
+  .chain-block.active .dot{ background:var(--amber); box-shadow:0 0 8px 1px rgba(232,163,61,0.7); animation:pulse 1.6s ease-in-out infinite; }
+  .chain-block.done .dot{background:var(--green); box-shadow:none; animation:none;}
+  .chain-block.done .plugin{color:var(--metal);}
+  @keyframes pulse{ 0%,100%{opacity:1;} 50%{opacity:0.45;} }
 
-        @keyframes fadeUp {
-            from { opacity: 0; transform: translateY(12px); }
-            to   { opacity: 1; transform: translateY(0); }
-        }
+  /* ===== PROGRESS RAIL ===== */
+  .rail-wrap{ max-width:920px; margin:22px auto 0; padding:0 24px; }
+  .rail-track{ height:3px; background:var(--hair); border-radius:2px; overflow:hidden; }
+  .rail-fill{ height:100%; background:linear-gradient(90deg, var(--teal-dim), var(--teal)); width:0%; transition:width .5s ease; }
+  .rail-text{ font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--metal-lo); margin-top:8px; letter-spacing:0.04em; }
 
-        .landing-label { font-size: 13px; font-weight: 700; color: var(--navy);
-            text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 10px; }
+  main{ max-width:920px; margin:0 auto; padding:0 24px; }
+  .step{ display:none; padding:36px 0 6px; }
+  .step.visible{display:block; animation:fadein .4s ease;}
+  @keyframes fadein{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);}}
 
-        textarea { width: 100%; min-height: 220px; padding: 16px; font-size: 14px;
-            line-height: 1.6; border: 2px solid #ddd; border-radius: var(--radius);
-            font-family: 'Menlo', 'Monaco', monospace; background: white;
-            color: var(--black); resize: vertical; transition: border-color 200ms, box-shadow 200ms; }
-        textarea:focus { outline: none; border-color: var(--amber);
-            box-shadow: 0 0 0 3px rgba(212,134,11,0.12); }
+  .step-head{ display:flex; align-items:baseline; gap:14px; margin-bottom:6px; flex-wrap:wrap; }
+  .step-num{
+    font-family:'IBM Plex Mono', monospace; font-size:13px; color:var(--teal);
+    border:1px solid var(--teal-dim); padding:2px 8px; border-radius:2px;
+  }
+  .step-title{ font-family:'Oswald', sans-serif; font-size:clamp(22px,4vw,30px); font-weight:600; color:var(--cream); margin:0; }
+  .step-sub{
+    font-family:'IBM Plex Mono', monospace; font-size:13px; color:var(--metal);
+    margin:0 0 22px; padding-left:calc(13px + 8px*2 + 14px);
+  }
+  .step-sub b{color:var(--teal); font-weight:600;}
 
-        .hint { font-size: 12px; color: #aaa; text-align: center; margin-top: 8px; }
+  .card{ background:var(--panel); border:1px solid var(--hair); border-radius:4px; padding:20px 22px; margin-bottom:14px; }
+  .card h3{
+    font-family:'IBM Plex Mono', monospace; font-size:11px; letter-spacing:0.14em;
+    text-transform:uppercase; color:var(--metal-lo); margin:0 0 10px;
+  }
+  .card p, .card li{ font-size:15px; line-height:1.6; color:var(--cream); margin:0; }
+  .card ul{margin:0; padding-left:18px;}
+  .card li + li{margin-top:6px;}
+  .card.warn{border-color:rgba(192,57,43,0.4); background:rgba(192,57,43,0.06);}
+  .card.warn h3{color:#E07A6D;}
 
-        .btn { display: inline-flex; align-items: center; justify-content: center;
-            padding: 13px 22px; font-size: 14px; font-weight: 700; border: none;
-            border-radius: var(--radius); cursor: pointer; transition: all 200ms;
-            text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; }
+  .targets{
+    display:grid; grid-template-columns:repeat(auto-fit, minmax(150px,1fr)); gap:1px;
+    background:var(--hair); border:1px solid var(--hair); border-radius:4px; overflow:hidden; margin-bottom:14px;
+  }
+  .target{ background:var(--panel); padding:14px 16px; }
+  .target .k{
+    font-family:'IBM Plex Mono', monospace; font-size:10px; letter-spacing:0.1em;
+    text-transform:uppercase; color:var(--metal-lo); display:block; margin-bottom:6px;
+  }
+  .target .v{ font-family:'IBM Plex Mono', monospace; font-size:18px; font-weight:600; color:var(--amber); }
 
-        .btn-amber { background: var(--amber); color: white; box-shadow: var(--shadow); }
-        .btn-amber:hover { background: #b87209; transform: translateY(-1px); box-shadow: var(--shadow-lg); }
-        .btn-amber:active { transform: translateY(0); }
-        .btn-outline { background: white; color: var(--navy); border: 2px solid var(--navy); }
-        .btn-outline:hover { background: #eee; }
-        .btn-ghost { background: transparent; color: var(--navy); border: 2px solid #ddd; }
-        .btn-ghost:hover { background: white; border-color: #bbb; }
+  .callout{ display:flex; gap:12px; align-items:flex-start; }
+  .callout .mark{ font-family:'IBM Plex Mono', monospace; color:var(--green); font-size:14px; margin-top:1px; }
+  .callout.mistake .mark{ color:var(--red); }
 
-        .btn-group { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
-        .btn-group .btn { flex: 1; min-width: 120px; }
+  .nav{
+    display:flex; justify-content:space-between; align-items:center;
+    margin-top:28px; padding-top:20px; border-top:1px solid var(--hair);
+  }
+  button{
+    font-family:'IBM Plex Mono', monospace; font-size:13px; letter-spacing:0.05em; text-transform:uppercase;
+    padding:12px 20px; border-radius:3px; border:1px solid var(--hair);
+    background:transparent; color:var(--metal); cursor:pointer; transition:all .2s ease;
+  }
+  button:hover{border-color:var(--metal-lo); color:var(--cream);}
+  button:focus-visible{outline:2px solid var(--teal); outline-offset:2px;}
+  button.primary{ background:var(--teal); border-color:var(--teal); color:var(--black); font-weight:600; }
+  button.primary:hover{ background:#4c9384; border-color:#4c9384; color:var(--black); }
+  button:disabled{opacity:0.3; cursor:not-allowed;}
+  button:disabled:hover{border-color:var(--hair); color:var(--metal);}
 
-        .processing { display: flex; flex-direction: column; align-items: center;
-            justify-content: center; min-height: 300px; gap: 24px; }
-        .spinner-ring { width: 54px; height: 54px; border: 5px solid rgba(212,134,11,0.15);
-            border-top-color: var(--amber); border-radius: 50%; animation: spin 0.9s linear infinite; }
-        @keyframes spin { to { transform: rotate(360deg); } }
-        .processing-label { font-size: 15px; font-weight: 600; color: var(--navy); }
-        .processing-sub { font-size: 12px; color: #999; margin-top: -14px; }
+  .jumplist{ display:flex; gap:6px; flex-wrap:wrap; }
+  .jumpdot{ width:9px; height:9px; border-radius:50%; border:1px solid var(--metal-lo); background:transparent; padding:0; cursor:pointer; }
+  .jumpdot.active{ background:var(--teal); border-color:var(--teal); }
+  .jumpdot.past{ background:var(--green); border-color:var(--green); }
 
-        .results-top { display: flex; align-items: center; gap: 24px; margin-bottom: 24px; }
-        .donut-wrap { position: relative; width: 130px; height: 130px; flex-shrink: 0; }
-        .donut-wrap svg { filter: drop-shadow(0 2px 6px rgba(0,0,0,0.1)); }
-        .donut-center { position: absolute; top: 50%; left: 50%;
-            transform: translate(-50%, -50%); text-align: center; pointer-events: none; }
-        .donut-score { font-size: 32px; font-weight: 800; line-height: 1; letter-spacing: -1px; }
-        .donut-unit { font-size: 10px; font-weight: 600; color: #aaa;
-            text-transform: uppercase; letter-spacing: 0.5px; margin-top: 2px; }
-        .results-meta { flex: 1; }
-        .results-meta h2 { font-size: 20px; font-weight: 700; color: var(--navy); margin-bottom: 6px; }
-        .results-meta p { font-size: 13px; color: #666; line-height: 1.5; }
-        .confidence-pill { display: inline-block; padding: 3px 10px; border-radius: 20px;
-            font-size: 11px; font-weight: 700; text-transform: uppercase;
-            letter-spacing: 0.5px; margin-top: 8px; }
-        .conf-high   { background: rgba(39,174,96,0.15);  color: #1a8a4a; }
-        .conf-medium { background: rgba(243,156,18,0.15); color: #c07d00; }
-        .conf-low    { background: rgba(192,57,43,0.15);  color: #a02d1f; }
+  /* ===== REFERENCE PANEL (14-step finishing checklist) ===== */
+  .refwrap{ max-width:920px; margin:0 auto; padding:0 24px; display:none; }
+  .refwrap.visible{display:block; padding-top:8px;}
+  .refintro{
+    font-size:15px; line-height:1.6; color:var(--metal); max-width:640px; margin:0 0 26px;
+  }
+  .reflist{ display:flex; flex-direction:column; gap:1px; background:var(--hair); border:1px solid var(--hair); border-radius:4px; overflow:hidden; }
+  .refitem{ background:var(--panel); padding:16px 20px; display:flex; gap:16px; align-items:flex-start; }
+  .refitem .refnum{
+    font-family:'IBM Plex Mono', monospace; font-size:12px; color:var(--teal);
+    border:1px solid var(--teal-dim); border-radius:2px; padding:2px 7px; flex:0 0 auto; margin-top:2px;
+  }
+  .refitem .reftext{ font-size:14.5px; line-height:1.6; color:var(--cream); }
+  .refitem .reftext b{ color:var(--amber); font-weight:600; }
+  .refitem.phase-break{
+    background:var(--panel-hi);
+    padding:10px 20px;
+  }
+  .refitem.phase-break .reftext{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px; letter-spacing:0.1em; text-transform:uppercase; color:var(--metal-lo);
+  }
 
-        .card { background: white; border-radius: var(--radius); padding: 18px;
-            margin-bottom: 14px; box-shadow: var(--shadow); border-left: 4px solid var(--teal); }
-        .card.card-risk { border-left-color: var(--red); }
-        .card h3 { font-size: 11px; font-weight: 700; color: #888; text-transform: uppercase;
-            letter-spacing: 0.8px; margin-bottom: 12px; }
-        .card ul { list-style: none; }
-        .card li { font-size: 13px; color: #333; padding: 5px 0 5px 18px; position: relative;
-            border-bottom: 1px solid #f5f5f5; line-height: 1.45; }
-        .card li:last-child { border-bottom: none; }
-        .card li::before { content: '▸'; position: absolute; left: 0; color: var(--teal);
-            font-size: 10px; top: 7px; }
-        .card-risk li::before { color: var(--red); }
-
-        .rec-box { background: linear-gradient(135deg, rgba(43,58,82,0.04), rgba(61,122,111,0.06));
-            border: 1px solid rgba(61,122,111,0.2); border-radius: var(--radius);
-            padding: 16px 18px; margin-bottom: 24px; }
-        .rec-box strong { display: block; font-size: 11px; text-transform: uppercase;
-            letter-spacing: 0.8px; color: var(--teal); font-weight: 700; margin-bottom: 6px; }
-        .rec-box p { font-size: 14px; font-weight: 500; color: var(--navy); line-height: 1.5; }
-
-        .action-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px; }
-        .action-grid .btn { flex: none; }
-        .btn-full { grid-column: 1 / -1; }
-
-        .error-card { background: rgba(192,57,43,0.06); border: 1px solid rgba(192,57,43,0.2);
-            border-radius: var(--radius); padding: 16px; color: var(--red);
-            font-size: 13px; margin-bottom: 20px; }
-        .error-card strong { display: block; margin-bottom: 4px; font-size: 14px; }
-
-        /* SIDEBAR */
-        .sidebar { width: 270px; background: white; border-left: 1px solid #e5e5e5;
-            display: flex; flex-direction: column; flex-shrink: 0; overflow: hidden; }
-        .sidebar-head { padding: 20px 18px 14px; border-bottom: 1px solid #eee;
-            display: flex; align-items: center; justify-content: space-between; }
-        .sidebar-head h2 { font-size: 13px; font-weight: 700; color: var(--navy);
-            text-transform: uppercase; letter-spacing: 0.5px; }
-        .tier-badge { font-size: 10px; font-weight: 700; text-transform: uppercase;
-            letter-spacing: 0.5px; padding: 3px 8px; border-radius: 4px; }
-        .tier-free { background: #f0f0f0; color: #888; }
-        .tier-paid { background: rgba(212,134,11,0.15); color: var(--amber); }
-        .sidebar-list { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 12px; }
-        .history-empty { font-size: 12px; color: #bbb; text-align: center; padding: 30px 0; }
-        .h-item { padding: 12px; border-radius: 8px; margin-bottom: 8px; cursor: pointer;
-            transition: all 200ms; border: 2px solid transparent; background: #fafafa; }
-        .h-item:hover { background: #f5f5f5; border-color: var(--amber); }
-        .h-time { font-size: 10px; color: #aaa; font-weight: 600; margin-bottom: 4px; }
-        .h-score { font-size: 20px; font-weight: 800; margin-bottom: 3px; }
-        .h-snippet { font-size: 11px; color: #999; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .sidebar-footer { padding: 12px; border-top: 1px solid #eee; display: flex; gap: 8px; }
-        .sidebar-footer .btn { flex: 1; font-size: 11px; padding: 9px 12px; }
-
-        /* MODAL */
-        .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.45);
-            display: flex; align-items: center; justify-content: center; z-index: 999; padding: 20px; }
-        .overlay.hidden { display: none; }
-        .modal { background: white; border-radius: 14px; padding: 28px; width: 100%;
-            max-width: 400px; box-shadow: var(--shadow-lg); }
-        .modal h2 { font-size: 18px; font-weight: 700; color: var(--navy); margin-bottom: 10px; }
-        .modal p { font-size: 13px; color: #666; line-height: 1.55; margin-bottom: 18px; }
-        .field label { display: block; font-size: 12px; font-weight: 700; color: var(--navy);
-            text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 7px; }
-        .field input { width: 100%; padding: 12px 14px; font-size: 13px;
-            font-family: 'Menlo', 'Monaco', monospace; border: 2px solid #ddd; border-radius: 8px;
-            transition: border-color 200ms; }
-        .field input:focus { outline: none; border-color: var(--amber);
-            box-shadow: 0 0 0 3px rgba(212,134,11,0.1); }
-        .modal .btn-group { margin-top: 20px; }
-
-        @media (max-width: 680px) {
-            .sidebar { display: none; }
-            .content { padding: 20px 16px; }
-            .results-top { flex-direction: column; align-items: flex-start; }
-            .action-grid { grid-template-columns: 1fr; }
-            .btn-full { grid-column: 1; }
-        }
-    </style>
+  footer{
+    max-width:920px; margin:40px auto 0; padding:20px 24px 0; border-top:1px solid var(--hair);
+    font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--metal-lo); text-align:center;
+  }
+</style>
 </head>
 <body>
-<div class="app">
-  <div class="main">
-    <div class="header">
-      <div class="header-inner">
-        <div>
-          <h1>Agent Auditor</h1>
-          <p>Analyze AI output for risk &amp; confidence</p>
-        </div>
-        <button class="key-btn" onclick="openKeyModal()">
-          <span class="key-dot" id="keyDot"></span>API Key
-        </button>
-      </div>
-    </div>
-    <div class="content">
-      <div class="screen" id="screen"></div>
-    </div>
-  </div>
 
-  <div class="sidebar">
-    <div class="sidebar-head">
-      <h2>History</h2>
-      <span class="tier-badge" id="tierBadge">Free</span>
-    </div>
-    <div class="sidebar-list" id="historyList"></div>
-    <div class="sidebar-footer">
-      <button class="btn btn-ghost" onclick="toggleDev()" id="devBtn">Dev</button>
-      <button class="btn btn-ghost" onclick="clearHistory()">Clear All</button>
-    </div>
+<header>
+  <div class="eyebrow">Mix Session · Pro Tools Artist · Stock Plugins Only</div>
+  <h1>Mixing, <span>track by track, pass by pass.</span></h1>
+  <p class="sub">Not a straight line like mastering — pick a track type, work its chain, then run whole-session passes across everything. Jump wherever you need to.</p>
+  <div class="facts">
+    <div class="fact">Structure: <b>Per-track chains + full-mix phases</b></div>
+    <div class="fact">Plugins: <b>Stock Pro Tools Artist only</b></div>
+    <div class="fact">Reference: <b>Finishing checklist before mastering</b></div>
+  </div>
+</header>
+
+<div class="modewrap">
+  <div class="modelabel">Session View</div>
+  <div class="modes">
+    <button class="modebtn" id="mode-track" onclick="setMode('track')">Track Chains</button>
+    <button class="modebtn" id="mode-phase" onclick="setMode('phase')">Full-Mix Phases</button>
+    <button class="modebtn" id="mode-ref" onclick="setMode('ref')">Finishing Checklist</button>
   </div>
 </div>
 
-<!-- API KEY MODAL -->
-<div class="overlay hidden" id="keyOverlay">
-  <div class="modal">
-    <h2>Claude API Key</h2>
-    <p>Your key is stored only on this device and sent only to Anthropic's servers to run audits.</p>
-    <div class="field">
-      <label>Anthropic API Key</label>
-      <input type="password" id="keyInput" placeholder="sk-ant-…">
-    </div>
-    <div class="btn-group">
-      <button class="btn btn-amber" onclick="saveKey()">Save Key</button>
-      <button class="btn btn-outline" onclick="closeKeyModal()">Cancel</button>
-    </div>
-  </div>
+<!-- TRACK MODE -->
+<div class="patchwrap" id="patchwrap">
+  <div class="chain-label">Pick a track type</div>
+  <div class="patchgrid" id="patchgrid"></div>
 </div>
+
+<div class="chain-wrap" id="trackChainWrap">
+  <div class="chain-label" id="trackChainLabel">Chain</div>
+  <div class="chain" id="trackChain"></div>
+</div>
+
+<div class="rail-wrap" id="trackRailWrap" style="display:none;">
+  <div class="rail-track"><div class="rail-fill" id="trackRailFill"></div></div>
+  <div class="rail-text" id="trackRailText"></div>
+</div>
+
+<main id="trackSteps"></main>
+
+<!-- PHASE MODE -->
+<div class="chain-wrap" id="phaseChainWrap">
+  <div class="chain-label">Whole-Session Pass Order</div>
+  <div class="chain" id="phaseChain"></div>
+</div>
+
+<div class="rail-wrap" id="phaseRailWrap" style="display:none;">
+  <div class="rail-track"><div class="rail-fill" id="phaseRailFill"></div></div>
+  <div class="rail-text" id="phaseRailText"></div>
+</div>
+
+<main id="phaseSteps"></main>
+
+<!-- REFERENCE MODE -->
+<div class="refwrap" id="refwrap">
+  <p class="refintro">Before you bounce a mix over to mastering (or master it yourself), run this checklist. It's the gap between "the mix" and "a mix that's actually finished."</p>
+  <div class="reflist" id="reflist"></div>
+</div>
+
+<footer>MIX BUS → BOUNCE → HANDOFF TO MASTER SESSION</footer>
 
 <script>
-// ─── DETECT ENVIRONMENT ───────────────────────────────────
-// Use proxy for localhost testing; real API for Capacitor/iOS
-const IS_LOCAL = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
-const API_URL = IS_LOCAL
-  ? 'http://localhost:8010/proxy/v1/messages'
-  : 'https://api.anthropic.com/v1/messages';
-
-// ─── STATE ────────────────────────────────────────────────
-const S = {
-  key:    localStorage.getItem('aa_key') || '',
-  isPaid: localStorage.getItem('aa_paid') === 'true',
-  history: JSON.parse(localStorage.getItem('aa_history') || '[]'),
-  current: null
+/* ============ TRACK-TYPE CHAINS ============ */
+const TRACKS = {
+  drums: {
+    label: "Drums (Bus)",
+    tag: "DRM",
+    chain: [
+      {tag:"GAIN", label:"Clip Gain", plugin:"Clip Gain (native feature — not a plugin insert)", title:"Gain-stage the bus before anything else",
+        body:[
+          {h:"What to click", p:"Set clip gain on individual drum clips so nothing's fighting for headroom before you touch a plugin. If you want an insert-based option instead, Trim is a separate stock plugin that does gain staging as an insert rather than an edit to the clip itself."},
+          {h:"Why", p:"Every plugin downstream behaves differently depending on what level hits it first — fix level before you fix tone."}
+        ],
+        targets:[["Peak per track","-12 to -6 dBFS"], ["Bus peak (summed)","-6 dBFS or lower"]],
+        hear:"Headroom — nothing near clipping when all drum elements hit together.",
+        mistake:"Skipping this and relying on the fader instead. Fader rides the whole track's volume; clip gain evens out inconsistent hits within the take."
+      },
+      {tag:"EQ", label:"EQ3", plugin:"EQ3 7-Band", title:"Carve space between kick and bass first",
+        body:[
+          {h:"What to click", p:"Insert EQ3 7-Band on kick in. High-pass anything below the kick's fundamental (usually 30-40 Hz) to remove sub-rumble."},
+          {h:"Why", p:"Kick and bass fight for the same low-end real estate — deciding who owns which frequency range now prevents mud later."}
+        ],
+        targets:[["High-pass","30-40 Hz"], ["Kick fundamental boost (if needed)","60-100 Hz, +2 dB max"], ["Beater click","2-4 kHz, gentle boost for attack"]],
+        hear:"A kick that has a defined low-end thump and a clear attack transient, without woolly sub-rumble underneath it.",
+        mistake:"High-passing too aggressively and removing the kick's actual weight along with the rumble — sweep the HPF while soloing and stop right where the tone starts thinning."
+      },
+      {tag:"COMP", label:"Dyn3", plugin:"Dyn3 Compressor/Limiter", title:"Tighten transients on the bus",
+        body:[
+          {h:"What to click", p:"Insert Dyn3 Compressor/Limiter on the drum bus (not each individual track yet)."},
+          {h:"Why", p:"Bus compression glues the kit together — individual-track compression comes later only if a specific piece still won't sit right."}
+        ],
+        targets:[["Gain Reduction","2-4 dB"], ["Ratio","3:1 - 4:1"], ["Attack","Fast enough to control transients, not so fast it kills them (5-15 ms)"], ["Release","Fast, in time with tempo"]],
+        hear:"A kit that feels like one cohesive instrument, punchier on playback but not squashed or breathing audibly.",
+        mistake:"Setting attack too fast and killing the transient snap of the snare and kick — you'll hear it go flat and lifeless."
+      },
+      {tag:"FX", label:"Room", plugin:"D-Verb (send)", title:"Add space, not size",
+        body:[
+          {h:"What to click", p:"Create an Aux send from the drum bus to a new track with D-Verb, short room or plate setting."},
+          {h:"Why", p:"A touch of room glue makes the kit feel like it was played in one space, without making it sound distant or washy."}
+        ],
+        targets:[["Send level","Subtle — should be inaudible if muted only in isolation"], ["Decay time","0.5-1.2 sec for a tight room"]],
+        hear:"You shouldn't consciously notice the reverb — you should notice the kit sounding more 'together' when you A/B send on/off.",
+        mistake:"Using a long, lush reverb on drums by default — it works for ballads, but it buries punch and clarity in most other genres."
+      }
+    ]
+  },
+  bass: {
+    label: "Bass",
+    tag: "BASS",
+    chain: [
+      {tag:"GAIN", label:"Clip Gain", plugin:"Clip Gain (native feature — not a plugin insert)", title:"Even out the performance first",
+        body:[
+          {h:"What to click", p:"Clip gain individual notes/phrases so the loudest and quietest notes are within a few dB of each other before compression."},
+          {h:"Why", p:"Bass parts are often the most dynamically inconsistent instrument in a mix — pre-leveling means the compressor works less hard and sounds more natural."}
+        ],
+        targets:[["Note-to-note variance (pre-comp)","≤ 4-6 dB"]],
+        hear:"A performance where quiet notes are still clearly audible and loud notes aren't jumping out.",
+        mistake:"Jumping straight to heavy compression to fix inconsistency instead of gain-riding first — you'll hear audible pumping instead of a smooth fix."
+      },
+      {tag:"COMP", label:"Dyn3", plugin:"Dyn3 Compressor/Limiter", title:"Lock the low end in place",
+        body:[
+          {h:"What to click", p:"Insert Dyn3 Compressor/Limiter directly on the bass track."},
+          {h:"Why", p:"Bass needs to sit at a consistent, predictable level throughout the whole song — it's the foundation everything else is EQ'd against."}
+        ],
+        targets:[["Gain Reduction","3-6 dB"], ["Ratio","4:1"], ["Attack","Medium (10-20 ms) — let the pluck/pick attack through"], ["Release","Medium-fast, matched to tempo"]],
+        hear:"A bass that feels rock-solid and consistent from note to note, with the attack of each note still audible.",
+        mistake:"Attack too fast, which squashes the pluck/pick transient and makes the bass feel soft and undefined."
+      },
+      {tag:"EQ", label:"EQ3", plugin:"EQ3 7-Band", title:"Carve out room for the kick",
+        body:[
+          {h:"What to click", p:"Insert EQ3 7-Band after compression. Solo bass and kick together and find where they clash."},
+          {h:"Why", p:"This has to happen after the kick's EQ decision (in the Drums chain) — bass and kick share the same real estate and only one should dominate any given frequency."}
+        ],
+        targets:[["Low-end fundamental","60-100 Hz — own whichever range the kick didn't take"], ["High-pass","20-30 Hz to remove unusable sub"], ["Presence/definition","700 Hz - 1.2 kHz for note clarity on small speakers"]],
+        hear:"A bass that's still clearly audible on laptop speakers, not just on a subwoofer.",
+        mistake:"EQing bass in isolation, soloed, without the kick playing — decisions that sound great solo often disappear or clash once the kick's back in."
+      }
+    ]
+  },
+  vocals: {
+    label: "Lead Vocal",
+    tag: "VOX",
+    chain: [
+      {tag:"GAIN", label:"Clip Gain", plugin:"Clip Gain (native feature — not a plugin insert)", title:"Ride the performance before any plugin",
+        body:[
+          {h:"What to click", p:"Clip gain every phrase so loud belts and quiet verses are within a manageable range before compression touches it."},
+          {h:"Why", p:"Vocals have the widest dynamic range of almost anything in the mix — asking one compressor setting to handle a whisper and a belt evenly produces either pumping or a flat performance."}
+        ],
+        targets:[["Phrase-to-phrase variance (pre-comp)","≤ 6 dB"]],
+        hear:"A performance that already sounds mostly 'mixed' before you've added a single plugin.",
+        mistake:"Relying entirely on compression to do this job — heavy compression covering for un-leveled clips is where 'over-compressed' vocal sounds come from."
+      },
+      {tag:"EQ", label:"EQ3 #1", plugin:"EQ3 7-Band", title:"Subtractive EQ — clean before you color",
+        body:[
+          {h:"What to click", p:"Insert EQ3 7-Band, first slot. High-pass below the vocal's usable range, then listen for boxy or nasal buildup."},
+          {h:"Why", p:"Removing problems before compression means the compressor isn't reacting to mud or harshness and pumping because of it."}
+        ],
+        targets:[["High-pass","80-100 Hz (adjust by voice)"], ["Boxy cut (if needed)","200-400 Hz, -2 to -4 dB"], ["Nasal cut (if needed)","800 Hz-1.2 kHz, narrow, -2 to -3 dB"]],
+        hear:"A cleaner, more direct vocal without it sounding thinner or smaller.",
+        mistake:"Cutting so much low-mid that the voice loses its natural warmth and body — check by comparing to bypass, not just what sounds 'clean.'"
+      },
+      {tag:"DESS", label:"De-Ess", plugin:"Dyn3 De-Esser", title:"Control sibilance before compression amplifies it",
+        body:[
+          {h:"What to click", p:"Insert a de-esser after the first EQ, before compression. Set the frequency detector to the 's' and 't' sound range."},
+          {h:"Why", p:"Compression raises the average level of everything including sibilance — de-essing before compression stops the compressor from making esses louder."}
+        ],
+        targets:[["Detection range","4-8 kHz (varies by voice)"], ["Gain reduction on esses","3-6 dB, only on the sibilant sounds"]],
+        hear:"Esses that sit naturally in the mix instead of jumping out or hissing.",
+        mistake:"Setting the de-esser too broad in frequency, so it dulls the whole top end of the vocal instead of just the sibilant consonants."
+      },
+      {tag:"COMP", label:"Dyn3", plugin:"Dyn3 Compressor/Limiter", title:"Even out what clip gain didn't catch",
+        body:[
+          {h:"What to click", p:"Insert Dyn3 Compressor/Limiter after the de-esser."},
+          {h:"Why", p:"This is a finishing touch on top of your gain-riding, not the primary leveling tool — it should be working lightly."}
+        ],
+        targets:[["Gain Reduction","2-5 dB"], ["Ratio","2.5:1 - 3:1"], ["Attack","Medium (10-20 ms)"], ["Release","Fast-medium, listen for pumping on sustained notes"]],
+        hear:"A vocal that sits at a consistent, forward level throughout the whole song without obviously 'moving.'",
+        mistake:"Compressing hard enough that breaths and consonants get pulled up in volume and become distracting."
+      },
+      {tag:"EQ2", label:"EQ3 #2", plugin:"EQ3 7-Band", title:"Add presence and air",
+        body:[
+          {h:"What to click", p:"Insert a second EQ3 7-Band after compression, for additive/tonal shaping now that dynamics are settled."},
+          {h:"Why", p:"Boosting for character works more predictably after compression than before it, since the compressor won't be reacting to your boosts."}
+        ],
+        targets:[["Presence","3-5 kHz, +1 to +2.5 dB, wide Q"], ["Air (if needed)","10-12 kHz shelf, +1 to +2 dB"]],
+        hear:"A vocal that feels present and forward in the mix without sounding harsh or brittle.",
+        mistake:"Boosting presence to compensate for a vocal that's actually just too quiet in the mix — check fader level before reaching for EQ."
+      },
+      {tag:"FX", label:"Verb/Delay", plugin:"D-Verb + Mod Delay (sends)", title:"Place the vocal in a space",
+        body:[
+          {h:"What to click", p:"Create sends to a D-Verb (plate or room) and a Mod Delay (short slap or tempo-synced) on separate aux tracks."},
+          {h:"Why", p:"Sends let you control depth and space independently from the dry vocal level, and automate them differently per section."}
+        ],
+        targets:[["Reverb send","Enough to hear in context, inaudible alone if the dry vocal is muted"], ["Delay send","Subtle unless it's a stylistic feature"]],
+        hear:"A vocal that feels like it belongs in the mix's space, without sounding like it's swimming in a different room than everything else.",
+        mistake:"Using the same reverb/delay send level on verses and choruses — space usually needs to open up for choruses and pull back for verses."
+      }
+    ]
+  },
+  guitars: {
+    label: "Guitars",
+    tag: "GTR",
+    chain: [
+      {tag:"GAIN", label:"Clip Gain", plugin:"Clip Gain (native feature — not a plugin insert)", title:"Level between takes and doubles",
+        body:[
+          {h:"What to click", p:"If you've got doubled or layered guitar tracks, clip-gain them relative to each other before any processing."},
+          {h:"Why", p:"Doubled parts recorded at different times rarely match in level — fixing that now keeps the stereo image consistent."}
+        ],
+        targets:[["L/R double balance","Matched within 1-2 dB"]],
+        hear:"A stereo guitar image that feels balanced and centered, not lopsided.",
+        mistake:"Panning hard left/right to 'fix' an imbalance that's actually a level problem, not a placement problem."
+      },
+      {tag:"EQ", label:"EQ3", plugin:"EQ3 7-Band", title:"Carve out room for the vocal",
+        body:[
+          {h:"What to click", p:"Insert EQ3 7-Band. High-pass low-end that's just fighting bass/kick, and check for buildup in the same range as the vocal's presence boost."},
+          {h:"Why", p:"Guitars and vocals often occupy the same midrange — the vocal usually wins that fight, so guitars often need a small scoop where the vocal lives."}
+        ],
+        targets:[["High-pass","80-120 Hz depending on part"], ["Vocal-conflict scoop (if needed)","2-4 kHz, -1.5 to -3 dB"]],
+        hear:"Guitars that support the vocal instead of competing with it for the same space.",
+        mistake:"EQing guitars in isolation without the vocal playing — always check against the vocal, since that's the relationship that matters."
+      },
+      {tag:"COMP", label:"Dyn3", plugin:"Dyn3 Compressor/Limiter", title:"Only if the part needs it",
+        body:[
+          {h:"What to click", p:"Insert Dyn3 Compressor/Limiter only on parts with real dynamic inconsistency — strummed acoustic, inconsistent picking, etc."},
+          {h:"Why", p:"Many guitar parts (especially distorted electric) are already dynamically consistent from the amp/pedal and don't need much, if any, additional compression."}
+        ],
+        targets:[["Gain Reduction","1-3 dB when used"], ["Ratio","2:1 - 3:1"]],
+        hear:"Consistency without losing the natural pick dynamics that make a performance feel human.",
+        mistake:"Compressing every guitar track by habit. Ask whether the part actually has a dynamics problem before inserting anything."
+      }
+    ]
+  },
+  keys: {
+    label: "Keys / Synths",
+    tag: "KEY",
+    chain: [
+      {tag:"GAIN", label:"Clip Gain", plugin:"Clip Gain (native feature — not a plugin insert)", title:"Set relative level against the rest of the arrangement",
+        body:[
+          {h:"What to click", p:"Set rough fader/clip-gain level with the full mix playing, not solo — keys/synths are highly arrangement-dependent."},
+          {h:"Why", p:"A synth level that sounds right solo is almost never right in context — it needs to be judged against everything else."}
+        ],
+        targets:[["Reference","Balanced against drums/bass/vocal, not judged solo"]],
+        hear:"A part that supports the arrangement without needing to be consciously noticed.",
+        mistake:"Mixing keys/synths soloed for too long — you'll consistently push them louder than they need to be in context."
+      },
+      {tag:"EQ", label:"EQ3", plugin:"EQ3 7-Band", title:"Find pockets, don't fight for the center",
+        body:[
+          {h:"What to click", p:"Insert EQ3 7-Band. High-pass aggressively if the part is a pad or texture, less so if it's a lead."},
+          {h:"Why", p:"Synths/keys often have huge frequency range by design — most of that range should be given up to the instruments that actually need it (bass, vocal, drums)."}
+        ],
+        targets:[["High-pass (pads/texture)","150-300 Hz"], ["High-pass (leads)","80-150 Hz"]],
+        hear:"A part that fills gaps in the arrangement rather than covering everything at once.",
+        mistake:"Leaving the full frequency range in on a pad — it'll mask the bass and low-mids of everything else without adding anything audible up top."
+      },
+      {tag:"FX", label:"Verb/Delay", plugin:"D-Verb + Mod Delay (sends)", title:"This is often where the 'character' lives",
+        body:[
+          {h:"What to click", p:"Send to D-Verb and/or Mod Delay — for synths/keys, the effect return is often as important as the dry signal."},
+          {h:"Why", p:"Unlike vocals, keys/pads often want to be heard mostly through their space — don't be afraid of a bigger send here than you'd use elsewhere."}
+        ],
+        targets:[["Send level","Can be prominent — trust your ears over a 'safe' default"]],
+        hear:"Atmosphere and depth that gives the mix dimension, without smearing into mud with the vocal or drums.",
+        mistake:"Applying the same conservative send levels you'd use on vocals — keys/pads are usually the one place a bigger, wetter sound is the right call."
+      }
+    ]
+  }
 };
 
-// ─── INIT ─────────────────────────────────────────────────
-function init() {
-  updateKeyDot();
-  updateTierBadge();
-  renderHistory();
-  showLanding();
-  if (!S.key) openKeyModal();
-}
-
-// ─── SCREENS ──────────────────────────────────────────────
-function showLanding() {
-  document.getElementById('screen').innerHTML = `
-    <div class="landing-label">Paste AI Output</div>
-    <textarea id="ta" placeholder="Email draft, contract, decision, code—anything an AI agent produced…"></textarea>
-    <div class="hint">Takes &lt;3 seconds</div>
-    <div class="btn-group">
-      <button class="btn btn-amber" onclick="runAudit()">Audit This</button>
-      <button class="btn btn-outline" onclick="openKeyModal()">API Key</button>
-    </div>
-  `;
-}
-
-function showProcessing() {
-  document.getElementById('screen').innerHTML = `
-    <div class="processing">
-      <div class="spinner-ring"></div>
-      <div class="processing-label">Auditing…</div>
-      <div class="processing-sub">Reading assumptions and risks</div>
-    </div>
-  `;
-}
-
-function showResults(audit) {
-  const color = riskColor(audit.riskScore);
-  const circ = 283;
-  const dash = Math.round((audit.riskScore / 100) * circ);
-  const confClass = 'conf-' + audit.confidence.toLowerCase();
-  const cardRisk = audit.riskScore >= 50 ? 'card-risk' : '';
-
-  document.getElementById('screen').innerHTML = `
-    <div class="results-top">
-      <div class="donut-wrap">
-        <svg viewBox="0 0 100 100" width="130" height="130">
-          <circle cx="50" cy="50" r="45" fill="none" stroke="#eee" stroke-width="9"/>
-          <circle cx="50" cy="50" r="45" fill="none"
-            stroke="${color}" stroke-width="9"
-            stroke-dasharray="${dash} ${circ}"
-            stroke-linecap="round"
-            transform="rotate(-90 50 50)"/>
-        </svg>
-        <div class="donut-center">
-          <div class="donut-score" style="color:${color}">${audit.riskScore}</div>
-          <div class="donut-unit">Risk</div>
-        </div>
-      </div>
-      <div class="results-meta">
-        <h2>${riskLabel(audit.riskScore)}</h2>
-        <p>${riskDescription(audit.riskScore)}</p>
-        <span class="confidence-pill ${confClass}">${audit.confidence} Confidence</span>
-      </div>
-    </div>
-
-    <div class="card">
-      <h3>Agent Assumed</h3>
-      <ul>${audit.agentAssumptions.map(a => `<li>${esc(a)}</li>`).join('')}</ul>
-    </div>
-
-    <div class="card ${cardRisk}">
-      <h3>${audit.riskScore >= 50 ? 'Possible Issues' : 'Things to Watch'}</h3>
-      <ul>${audit.issues.map(i => `<li>${esc(i)}</li>`).join('')}</ul>
-    </div>
-
-    <div class="rec-box">
-      <strong>Recommendation</strong>
-      <p>${esc(audit.recommendation)}</p>
-    </div>
-
-    <div class="action-grid">
-      <button class="btn btn-amber" onclick="showLanding()">Audit Another</button>
-      <button class="btn btn-outline" onclick="copyReport()">Copy Report</button>
-      <button class="btn btn-ghost btn-full" onclick="shareReport()">Share</button>
-    </div>
-  `;
-}
-
-function showError(msg) {
-  document.getElementById('screen').innerHTML = `
-    <div class="error-card">
-      <strong>Audit Failed</strong>${esc(msg)}
-    </div>
-    <button class="btn btn-outline" onclick="showLanding()">Try Again</button>
-  `;
-}
-
-// ─── AUDIT ────────────────────────────────────────────────
-async function runAudit() {
-  const ta = document.getElementById('ta');
-  if (!ta) return;
-  const text = ta.value.trim();
-  if (!text) { alert('Paste something to audit first.'); return; }
-  if (!S.key) { alert('Add your API key first.'); openKeyModal(); return; }
-
-  if (!S.isPaid && S.history.length >= 3) {
-    alert('Free plan: 3 audits/month.\nUpgrade to Unlimited for $6.99/mo.');
-    return;
+/* ============ FULL-MIX PHASES ============ */
+const PHASES = [
+  {tag:"GAIN", label:"Gain Stage", title:"Pass 1 — Gain stage every track",
+    body:[
+      {h:"What to do", p:"Go track by track (not plugin by plugin) and set rough fader levels with the whole song playing. Use Trim/clip gain to fix internal inconsistency first."},
+      {h:"Why this is pass 1", p:"Every EQ and compressor decision downstream is relative to level. Get level roughly right first or you'll re-do EQ decisions later once levels change."}
+    ],
+    targets:[["Individual track peaks","-12 to -6 dBFS, nothing clipping"], ["Rough fader balance","Song should be recognizable and balanced with zero plugins yet"]],
+    hear:"A mix that already sounds like a rough version of the final song, just unprocessed.",
+    mistake:"Reaching for EQ or compression to fix something that's actually just a level problem — always ask 'is this a fader issue?' first."
+  },
+  {tag:"EQ", label:"EQ Pass", title:"Pass 2 — Subtractive EQ across everything",
+    body:[
+      {h:"What to do", p:"Go instrument by instrument doing corrective/subtractive EQ only — cutting mud, boxiness, harshness. Save tonal boosting for later, per-track (see the Track Chains view for specifics per instrument)."},
+      {h:"Why", p:"Cleaning every track before adding color prevents you from boosting to compensate for problems that a cut would fix better."}
+    ],
+    targets:[["Typical cuts","-2 to -4 dB, wide Q, at problem frequencies"], ["Boosts this pass","Avoid — save for track-specific passes"]],
+    hear:"A mix that sounds cleaner and more separated, with each instrument occupying more of its own space.",
+    mistake:"EQing every track in solo. Solo EQ decisions frequently don't survive contact with the full mix — always confirm changes with everything playing."
+  },
+  {tag:"COMP", label:"Comp Pass", title:"Pass 3 — Compression across everything",
+    body:[
+      {h:"What to do", p:"Now add dynamics control per track/bus (drums, bass, vocal as covered in Track Chains) — this pass is about consistency, not loudness."},
+      {h:"Why", p:"Compression works best on a signal that's already been gain-staged and cleaned — compressing a messy signal just makes a louder mess."}
+    ],
+    targets:[["Typical GR per element","1-6 dB depending on instrument (see Track Chains)"], ["Goal","Consistency, not loudness — loudness comes later, in mastering"]],
+    hear:"Instruments that feel more 'controlled' and consistent without sounding squeezed or lifeless.",
+    mistake:"Compressing to make things louder at this stage. That's the mastering engineer's job (or your later Mastering session) — mix-stage compression is about behavior, not level."
+  },
+  {tag:"PAN", label:"Pan/Width", title:"Pass 4 — Panning and stereo width",
+    body:[
+      {h:"What to do", p:"Build the stereo picture: bass and kick generally centered, vocal centered, everything else spread to create width and separation."},
+      {h:"Why", p:"A mix with everything panned dead-center sounds cluttered and small — panning is one of the cheapest ways to create the illusion of a bigger mix with zero added processing."}
+    ],
+    targets:[["Low-end (bass, kick)","Centered — panning bass hard left/right causes mono-compatibility problems"], ["Doubled guitars/etc.","Hard or wide pan opposite pairs"]],
+    hear:"A mix that feels wide and spacious in stereo, but collapses cleanly and doesn't lose anything important when checked in mono.",
+    mistake:"Panning the low end off-center. Always keep bass and kick centered or mono-compatibility (and vinyl/club playback) suffers."
+  },
+  {tag:"FX", label:"Sends", title:"Pass 5 — Reverb and delay sends",
+    body:[
+      {h:"What to do", p:"Set up your aux sends (D-Verb, Mod Delay) and dial in send levels per track, referring to the Track Chains view for instrument-specific guidance."},
+      {h:"Why", p:"Doing this as a dedicated pass, after EQ/comp/pan are settled, means you're placing already-well-behaved signals into space — not trying to fix problems with reverb."}
+    ],
+    targets:[["General rule","If you can't tell it's on when soloed against the dry track, it's probably about right for a 'glue' send"]],
+    hear:"Depth and dimension without the mix turning washy or losing clarity.",
+    mistake:"Doing reverb/delay early, before EQ — you'll end up cleaning up reverb tails along with the dry signal and lose the effect's natural decay."
+  },
+  {tag:"AUTO", label:"Automation", title:"Pass 6 — Automation",
+    body:[
+      {h:"What to do", p:"Ride levels through the song's sections — vocal up in choruses, guitars back in verses, send levels opening up for big moments. Automate what a human fader-rider would do."},
+      {h:"Why", p:"A mix that's static from first note to last rarely feels like it 'moves' with the song — automation is often what separates a good mix from a great one."}
+    ],
+    targets:[["Typical vocal chorus lift","1-3 dB over verse level"], ["Typical FX send lift on big moments","Noticeable increase for impact"]],
+    hear:"A mix that feels like it breathes and builds with the arrangement, not one flat wall of sound start to finish.",
+    mistake:"Skipping automation because the static balance 'sounds fine.' Fine in a static pass often means flat across an entire song — listen to the whole arc, not one section on repeat."
   }
+];
 
-  showProcessing();
+/* ============ REFERENCE: FINISHING CHECKLIST ============ */
+const REF = [
+  {phase:"BEFORE YOU CALL IT DONE"},
+  {n:1, t:"Optimize your listening space.", d:"Mixing in an untreated room is the reason a mix that sounds great on your monitors falls apart everywhere else."},
+  {n:2, t:"Finish the mix completely.", d:"No mastering step — even a light one — should be compensating for a mix decision you haven't actually made yet."},
+  {n:3, t:"Check the levels.", d:"No fader should be clipping. The loudest part of the song should peak between -6 and -4 dBFS on the mix bus."},
+  {n:4, t:"Bounce down your stereo mix.", d:"Export at the same bit depth and sample rate as the session, as a .wav or .aiff file."},
+  {phase:"THE CRITICAL LISTEN"},
+  {n:5, t:"Take a break.", d:"Give your ears a full reset — at least a day away from the mix — before judging it."},
+  {n:6, t:"Import reference tracks.", d:"Bring in 1-2 commercial tracks in the same genre, level-matched, into the same session as your bounce."},
+  {n:7, t:"Listen for the first time — and take notes.", d:"You'll catch roughly 80% of the real problems on this first fresh listen. Write everything down before you second-guess it."},
+  {n:8, t:"Do a full analysis.", d:"Listen to your references, then your mix, back and forth. Check it on a few different systems. Keep writing down what you hear."},
+  {phase:"WHERE THIS FEEDS BACK INTO YOUR MIX"},
+  {n:"→", t:"If the notes point at mix problems (not tone/loudness), go back and fix them in the mix session — don't try to EQ or compress your way around a genuine mix issue during mastering.", d:""}
+];
 
-  try {
-    const prompt = `Analyze this AI agent output. Return ONLY valid JSON with no markdown fences, preamble, or explanation:
-{
-  "riskScore": <integer 0-100>,
-  "agentAssumptions": ["<assumption 1>","<assumption 2>","<assumption 3>"],
-  "issues": ["<risk 1>","<risk 2>","<risk 3>"],
-  "confidence": "<High|Medium|Low>",
-  "recommendation": "<one actionable sentence>"
+/* ============ STATE ============ */
+let mode = 'track';
+let trackType = 'drums';
+let trackStep = 0;
+let phaseStep = 0;
+
+function setMode(m){
+  mode = m;
+  document.getElementById('mode-track').classList.toggle('active', m==='track');
+  document.getElementById('mode-phase').classList.toggle('active', m==='phase');
+  document.getElementById('mode-ref').classList.toggle('active', m==='ref');
+
+  document.getElementById('patchwrap').classList.toggle('visible', m==='track');
+  document.getElementById('trackChainWrap').style.display = m==='track' ? 'block' : 'none';
+  document.getElementById('trackRailWrap').style.display = m==='track' ? 'block' : 'none';
+  document.getElementById('trackSteps').style.display = m==='track' ? 'block' : 'none';
+
+  document.getElementById('phaseChainWrap').style.display = m==='phase' ? 'block' : 'none';
+  document.getElementById('phaseRailWrap').style.display = m==='phase' ? 'block' : 'none';
+  document.getElementById('phaseSteps').style.display = m==='phase' ? 'block' : 'none';
+
+  document.getElementById('refwrap').classList.toggle('visible', m==='ref');
+
+  if(m==='track'){ renderPatchGrid(); renderTrackChain(); renderTrackSteps(); renderTrackRail(); }
+  if(m==='phase'){ renderPhaseChain(); renderPhaseSteps(); renderPhaseRail(); }
+  if(m==='ref'){ renderRef(); }
 }
 
-AI Output to analyze:
-${text}`;
-
-    const res = await fetch(API_URL, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': S.key,
-        'anthropic-version': '2023-06-01'
-      },
-      body: JSON.stringify({
-        model: 'claude-sonnet-4-20250514',
-        max_tokens: 1000,
-        messages: [{ role: 'user', content: prompt }]
-      })
+/* ---- TRACK MODE ---- */
+function renderPatchGrid(){
+  const grid = document.getElementById('patchgrid');
+  grid.innerHTML = '';
+  Object.keys(TRACKS).forEach(key=>{
+    const t = TRACKS[key];
+    const btn = document.createElement('button');
+    btn.className = 'patch' + (key===trackType ? ' active' : '');
+    btn.innerHTML = `<span class="tag">${t.tag}</span><span class="label">${t.label}</span>`;
+    btn.addEventListener('click', ()=>{
+      trackType = key; trackStep = 0;
+      renderPatchGrid(); renderTrackChain(); renderTrackSteps(); renderTrackRail();
+      document.getElementById('trackChainWrap').scrollIntoView({behavior:'smooth', block:'start'});
     });
+    grid.appendChild(btn);
+  });
+}
 
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.error?.message || `HTTP ${res.status}`);
-    }
+function renderTrackChain(){
+  const chain = document.getElementById('trackChain');
+  const steps = TRACKS[trackType].chain;
+  document.getElementById('trackChainLabel').textContent = TRACKS[trackType].label + ' Chain';
+  chain.innerHTML = '';
+  steps.forEach((s,i)=>{
+    const block = document.createElement('div');
+    block.className = 'chain-block' + (i===trackStep ? ' active' : '') + (i<trackStep ? ' done' : '');
+    block.innerHTML = `<div class="dot"></div><div class="name">${s.tag}</div><div class="plugin">${s.label}</div>`;
+    chain.appendChild(block);
+  });
+}
 
-    const data = await res.json();
-    let raw = (data.content[0]?.text || '').trim();
-    raw = raw.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '').trim();
+function renderTrackSteps(){
+  const container = document.getElementById('trackSteps');
+  container.innerHTML = '';
+  const steps = TRACKS[trackType].chain;
+  steps.forEach((s,i)=>{
+    const el = document.createElement('section');
+    el.className = 'step' + (i===trackStep ? ' visible' : '');
 
-    const audit = JSON.parse(raw);
-    if (typeof audit.riskScore !== 'number') throw new Error('Invalid response format');
+    const bodyCards = s.body.map(b=>`<div class="card"><h3>${b.h}</h3><p>${b.p}</p></div>`).join('');
+    const targetCells = s.targets.map(t=>`<div class="target"><span class="k">${t[0]}</span><span class="v">${t[1]}</span></div>`).join('');
 
-    audit.snippet = text.slice(0, 120);
-    audit.ts = new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    el.innerHTML = `
+      <div class="step-head">
+        <span class="step-num">${String(i+1).padStart(2,'0')} / ${String(steps.length).padStart(2,'0')}</span>
+        <h2 class="step-title">${s.title}</h2>
+      </div>
+      <div class="step-sub">Insert: <b>${s.plugin}</b></div>
+      ${bodyCards}
+      <div class="targets">${targetCells}</div>
+      <div class="card"><h3>What you should hear</h3><div class="callout"><span class="mark">✓</span><p>${s.hear}</p></div></div>
+      <div class="card warn"><h3>Common mistake</h3><div class="callout mistake"><span class="mark">✕</span><p>${s.mistake}</p></div></div>
+      <div class="nav">
+        <button id="tPrev-${i}" ${i===0?'disabled':''}>← Back</button>
+        <div class="jumplist" id="tJump-${i}"></div>
+        <button class="primary" id="tNext-${i}">${i===steps.length-1 ? 'Chain done ✓' : "Next in chain"}</button>
+      </div>
+    `;
+    container.appendChild(el);
+  });
 
-    S.current = audit;
-    S.history.unshift(audit);
-    localStorage.setItem('aa_history', JSON.stringify(S.history));
+  const prevBtn = document.getElementById('tPrev-'+trackStep);
+  const nextBtn = document.getElementById('tNext-'+trackStep);
+  if(prevBtn) prevBtn.addEventListener('click', ()=>goTrackStep(trackStep-1));
+  if(nextBtn) nextBtn.addEventListener('click', ()=>{ if(trackStep < steps.length-1) goTrackStep(trackStep+1); });
 
-    showResults(audit);
-    renderHistory();
-
-  } catch (e) {
-    showError(e.message);
-    console.error(e);
+  const jump = document.getElementById('tJump-'+trackStep);
+  if(jump){
+    steps.forEach((s,i)=>{
+      const dot = document.createElement('button');
+      dot.className = 'jumpdot' + (i===trackStep?' active':'') + (i<trackStep?' past':'');
+      dot.setAttribute('aria-label', 'Go to step '+(i+1));
+      dot.addEventListener('click', ()=>goTrackStep(i));
+      jump.appendChild(dot);
+    });
   }
 }
 
-// ─── COPY / SHARE ─────────────────────────────────────────
-function copyReport() {
-  if (!S.current) return;
-  const a = S.current;
-  const txt = [
-    'AGENT AUDIT REPORT', a.ts || '', '',
-    `Risk Score: ${a.riskScore}/100 — ${riskLabel(a.riskScore)}`,
-    `Confidence: ${a.confidence}`, '',
-    'AGENT ASSUMED:', ...a.agentAssumptions.map(x => `  • ${x}`), '',
-    'POSSIBLE ISSUES:', ...a.issues.map(x => `  • ${x}`), '',
-    `RECOMMENDATION: ${a.recommendation}`, '', '— Agent Auditor'
-  ].join('\n');
-  navigator.clipboard.writeText(txt).then(() => alert('Report copied!')).catch(() => alert('Copy failed'));
+function renderTrackRail(){
+  const steps = TRACKS[trackType].chain;
+  const pct = steps.length>1 ? Math.round((trackStep/(steps.length-1))*100) : 100;
+  document.getElementById('trackRailFill').style.width = pct+'%';
+  document.getElementById('trackRailText').textContent = `${TRACKS[trackType].label.toUpperCase()} — STEP ${trackStep+1} OF ${steps.length}`;
 }
 
-function shareReport() {
-  if (!S.current) return;
-  const a = S.current;
-  const text = `Risk Score: ${a.riskScore}/100 (${riskLabel(a.riskScore)})\n\nRecommendation: ${a.recommendation}\n\n— Agent Auditor`;
-  if (navigator.share) { navigator.share({ title: 'Agent Audit Report', text }); }
-  else { copyReport(); }
+function goTrackStep(i){
+  const steps = TRACKS[trackType].chain;
+  trackStep = Math.max(0, Math.min(steps.length-1, i));
+  renderTrackChain(); renderTrackSteps(); renderTrackRail();
+  document.querySelector('#trackSteps .step.visible').scrollIntoView({behavior:'smooth', block:'start'});
 }
 
-// ─── HISTORY ──────────────────────────────────────────────
-function renderHistory() {
-  const el = document.getElementById('historyList');
-  const limit = S.isPaid ? Infinity : 3;
-  const shown = S.history.slice(0, limit);
-  if (!shown.length) { el.innerHTML = '<div class="history-empty">No audits yet</div>'; return; }
-  el.innerHTML = shown.map((a, i) => `
-    <div class="h-item" onclick="loadAudit(${i})">
-      <div class="h-time">${a.ts || ''}</div>
-      <div class="h-score" style="color:${riskColor(a.riskScore)}">${a.riskScore}</div>
-      <div class="h-snippet">${esc(a.snippet || '')}</div>
-    </div>
-  `).join('');
+/* ---- PHASE MODE ---- */
+function renderPhaseChain(){
+  const chain = document.getElementById('phaseChain');
+  chain.innerHTML = '';
+  PHASES.forEach((s,i)=>{
+    const block = document.createElement('div');
+    block.className = 'chain-block' + (i===phaseStep ? ' active' : '') + (i<phaseStep ? ' done' : '');
+    block.innerHTML = `<div class="dot"></div><div class="name">${s.tag}</div><div class="plugin">${s.label}</div>`;
+    chain.appendChild(block);
+  });
 }
 
-function loadAudit(idx) { S.current = S.history[idx]; showResults(S.current); }
+function renderPhaseSteps(){
+  const container = document.getElementById('phaseSteps');
+  container.innerHTML = '';
+  PHASES.forEach((s,i)=>{
+    const el = document.createElement('section');
+    el.className = 'step' + (i===phaseStep ? ' visible' : '');
 
-function clearHistory() {
-  if (!confirm('Delete all audit history?')) return;
-  S.history = [];
-  localStorage.removeItem('aa_history');
-  renderHistory();
-}
+    const bodyCards = s.body.map(b=>`<div class="card"><h3>${b.h}</h3><p>${b.p}</p></div>`).join('');
+    const targetCells = s.targets.map(t=>`<div class="target"><span class="k">${t[0]}</span><span class="v">${t[1]}</span></div>`).join('');
 
-// ─── API KEY ──────────────────────────────────────────────
-function openKeyModal() {
-  document.getElementById('keyInput').value = S.key;
-  document.getElementById('keyOverlay').classList.remove('hidden');
-  setTimeout(() => document.getElementById('keyInput').focus(), 50);
-}
-function closeKeyModal() { document.getElementById('keyOverlay').classList.add('hidden'); }
-function saveKey() {
-  const v = document.getElementById('keyInput').value.trim();
-  if (!v) { alert('Paste your API key.'); return; }
-  if (!v.startsWith('sk-')) { alert('API key must start with sk-'); return; }
-  S.key = v; localStorage.setItem('aa_key', v);
-  updateKeyDot(); closeKeyModal();
-}
-function updateKeyDot() {
-  const dot = document.getElementById('keyDot');
-  if (dot) dot.className = S.key ? 'key-dot set' : 'key-dot';
-}
+    el.innerHTML = `
+      <div class="step-head">
+        <span class="step-num">PASS ${i+1} / ${PHASES.length}</span>
+        <h2 class="step-title">${s.title}</h2>
+      </div>
+      ${bodyCards}
+      <div class="targets">${targetCells}</div>
+      <div class="card"><h3>What you should hear</h3><div class="callout"><span class="mark">✓</span><p>${s.hear}</p></div></div>
+      <div class="card warn"><h3>Common mistake</h3><div class="callout mistake"><span class="mark">✕</span><p>${s.mistake}</p></div></div>
+      <div class="nav">
+        <button id="pPrev-${i}" ${i===0?'disabled':''}>← Back</button>
+        <div class="jumplist" id="pJump-${i}"></div>
+        <button class="primary" id="pNext-${i}">${i===PHASES.length-1 ? 'All passes done ✓' : "Next pass"}</button>
+      </div>
+    `;
+    container.appendChild(el);
+  });
 
-// ─── TIER ─────────────────────────────────────────────────
-function toggleDev() {
-  S.isPaid = !S.isPaid;
-  localStorage.setItem('aa_paid', S.isPaid);
-  updateTierBadge(); renderHistory();
-  document.getElementById('devBtn').textContent = S.isPaid ? 'Dev ✓' : 'Dev';
-}
-function updateTierBadge() {
-  const b = document.getElementById('tierBadge');
-  if (!b) return;
-  b.textContent = S.isPaid ? 'Paid' : 'Free';
-  b.className = 'tier-badge ' + (S.isPaid ? 'tier-paid' : 'tier-free');
-}
+  const prevBtn = document.getElementById('pPrev-'+phaseStep);
+  const nextBtn = document.getElementById('pNext-'+phaseStep);
+  if(prevBtn) prevBtn.addEventListener('click', ()=>goPhaseStep(phaseStep-1));
+  if(nextBtn) nextBtn.addEventListener('click', ()=>{ if(phaseStep < PHASES.length-1) goPhaseStep(phaseStep+1); });
 
-// ─── HELPERS ──────────────────────────────────────────────
-function riskColor(s) {
-  if (s >= 70) return '#C0392B';
-  if (s >= 40) return '#F39C12';
-  return '#27AE60';
-}
-function riskLabel(s) {
-  if (s >= 70) return 'High Risk';
-  if (s >= 40) return 'Use Caution';
-  return 'Looks Safe';
-}
-function riskDescription(s) {
-  if (s >= 70) return 'This output has significant issues that need review before use.';
-  if (s >= 40) return 'Some assumptions or risks worth checking before you proceed.';
-  return 'This output appears well-reasoned. Minor review recommended.';
-}
-function esc(t) {
-  return String(t||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));
+  const jump = document.getElementById('pJump-'+phaseStep);
+  if(jump){
+    PHASES.forEach((s,i)=>{
+      const dot = document.createElement('button');
+      dot.className = 'jumpdot' + (i===phaseStep?' active':'') + (i<phaseStep?' past':'');
+      dot.setAttribute('aria-label', 'Go to pass '+(i+1));
+      dot.addEventListener('click', ()=>goPhaseStep(i));
+      jump.appendChild(dot);
+    });
+  }
 }
 
-document.getElementById('keyOverlay').addEventListener('click', function(e) {
-  if (e.target === this) closeKeyModal();
-});
+function renderPhaseRail(){
+  const pct = Math.round((phaseStep/(PHASES.length-1))*100);
+  document.getElementById('phaseRailFill').style.width = pct+'%';
+  document.getElementById('phaseRailText').textContent = `PASS ${phaseStep+1} OF ${PHASES.length}`;
+}
 
-init();
+function goPhaseStep(i){
+  phaseStep = Math.max(0, Math.min(PHASES.length-1, i));
+  renderPhaseChain(); renderPhaseSteps(); renderPhaseRail();
+  document.querySelector('#phaseSteps .step.visible').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+/* ---- REFERENCE MODE ---- */
+function renderRef(){
+  const list = document.getElementById('reflist');
+  list.innerHTML = '';
+  REF.forEach(item=>{
+    const row = document.createElement('div');
+    if(item.phase){
+      row.className = 'refitem phase-break';
+      row.innerHTML = `<div class="reftext">${item.phase}</div>`;
+    } else {
+      row.className = 'refitem';
+      row.innerHTML = `<div class="refnum">${item.n}</div><div class="reftext"><b>${item.t}</b>${item.d ? ' — '+item.d : ''}</div>`;
+    }
+    list.appendChild(row);
+  });
+}
+
+/* init */
+setMode('track');
 </script>
+
 </body>
 </html>
